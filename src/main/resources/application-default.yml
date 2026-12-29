@@ -1,0 +1,75 @@
+## Em ambiente de desenvolvimento local, utilize este arquivo caso necessário para sobrescrever valores do arquivo application.yml
+
+# Feign Clients - URLs e Paths
+feign:
+  client:
+    cnsg-srv-itg-quantum:
+      url: ${FEIGN_CNSG_SRV_ITG_QUANTUM_URL:https://cnsg-srv-itg-quantum-route-lt-cnsg-ecoaverb.apps.arohoadqemppi.arocorpp.bradesco.com.br}
+      path: ${FEIGN_CNSG_SRV_ITG_QUANTUM_PATH:/api/v1/margem}
+    cnsg-srv-orq-param-publico:
+      url: ${FEIGN_CNSG_SRV_ORQ_PARAM_PUBLICO_URL:https://cnsg-srv-orq-param-publico-cnsg-ecoaverb.apps.arohoadqemppi.arocorpp.bradesco.com.br}
+      path: ${FEIGN_CNSG_SRV_ORQ_PARAM_PUBLICO_PATH:/v1/inelegibilidades}
+
+servicebus:
+  enabled: ${SERVICEBUS_ENABLED:true}
+  connection-string: "Endpoint=sb://meu-namespace.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=abcdefghijklmnopqrstuvwxyz1234567890abcdef="
+  fila-averbar: ${SERVICEBUS_FILA_AVERBAR:sbqaverbarquantum0001}
+  fila-refin: ${SERVICEBUS_FILA_REFIN:sbqrefinquantum0001}
+  fila-resposta: ${FILA_RESPOSTA_AVERB:sb-cnsg-eav-resp-averb-quantum}
+
+########################################
+# Azure Service Bus - Local
+app:
+  servicebus:
+    enabled: ${AZURE_SERVICEBUS_ENABLED:true}
+    # Fila de saída (producer): resposta Quantum
+    resposta-quantum:
+      connection-string: ${AZURE_SERVICEBUS_RESPOSTA_QUANTUM_CONNECTION_STRING:}
+      queue-name: ${AZURE_SERVICEBUS_RESPOSTA_QUANTUM_QUEUE_NAME:sb-cnsg-eav-resp-marg-quantum}
+
+server:
+  port: 8080
+
+########################################
+# Management - Actuator
+management:
+  endpoint:
+    health:
+      show-details: always
+
+########################################
+# Logging
+logging:
+  level:
+    org.springframework: INFO
+    br.com.bradesco.starter: DEBUG
+    org.hibernate: INFO
+
+########################################
+# Bradesco Log Cloud
+bradesco:
+  enge:
+    logcloud:
+      tecnico.log:
+        console.pretty: true
+        tcp.enabled: false
+      srvcanal.log:
+        tcp.enabled: false
+
+mongodb:
+  username: dusrdbcnsg01
+  password: ds_cnsg_dusrdbcnsg01
+  database: mgocnsgdb001ecoaver
+  host: cltdevadqempshared-pl-0.j9wqe.mongodb.net
+  collection: cJorndCsndo
+
+########################################
+# SpringDoc OpenAPI
+springdoc:
+  pathsToMatch: /**
+  show-actuator: true
+  ### Swagger UI ###
+  swagger-ui:
+    enabled: true
+    tagsSorter: alpha
+    path: /swagger-ui.html

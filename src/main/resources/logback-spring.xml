@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- Importar as configurações padrões do Spring -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <!-- Importar a leitura das propriedades para Log Técnico -->
+    <include resource="br/com/bradesco/escea/logcloud/logback/properties-logtecnico.xml"/>
+
+    <!-- Criar seu appender customizado -->
+    <appender name="MY_STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern><![CDATA[
+%date{HH:mm:ss.SSS} CNSG-SRV-REGRAS-QUANTUM [%thread] %-5level %logger{15}#%line correlationId: [%X{correlationId}] %msg%n
+        ]]></pattern>
+        </encoder>
+    </appender>
+
+    <!-- Loggers específicos (aplicam para todos os perfis) -->
+    <logger name="com.azure" level="ERROR" additivity="false"/>
+    <logger name="br.com.bradesco" level="INFO"/>
+    <logger name="org.springframework" level="INFO"/>
+    <logger name="ch.qos.logback" level="OFF"/>
+    <logger name="io.netty" level="ERROR"/>
+    <logger name="okhttp3" level="OFF"/>
+    <logger name="org.springframework.beans.factory" level="INFO"/>
+
+    <!-- Perfis para ambientes dev, hom, prod: inclui TCP para LogCloud -->
+    <springProfile name="dev,hom,prod,container">
+        <include resource="br/com/bradesco/escea/logcloud/logback/tcp-appender.xml"/>
+
+        <appender name="LOGCLOUD" class="br.com.bradesco.enge.logcloud.logback.LogCloudAppender">
+            <appender-ref ref="LOGCLOUD_TCPOUT"/>
+            <appender-ref ref="MY_STDOUT"/>
+        </appender>
+
+        <root level="${LOG_LEVEL:-INFO}">
+            <appender-ref ref="LOGCLOUD"/>
+        </root>
+    </springProfile>
+
+    <!-- Perfil local: apenas console, sem TCP -->
+    <springProfile name="local, default">
+        <appender name="LOGCLOUD" class="br.com.bradesco.enge.logcloud.logback.LogCloudAppender">
+            <appender-ref ref="MY_STDOUT"/>
+        </appender>
+
+        <root level="${LOG_LEVEL}">
+            <appender-ref ref="LOGCLOUD" />
+        </root>
+    </springProfile>
+
+</configuration>

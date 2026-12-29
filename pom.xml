@@ -1,0 +1,446 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <!-- parent corporativo -->
+    <groupId>br.com.bradesco.coe</groupId>
+    <artifactId>bradesco-java-parent</artifactId>
+    <version>1.0.15</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>br.com.bradesco.starter</groupId>
+  <artifactId>cnsg-srv-regras-quantum</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <packaging>jar</packaging>
+
+  <name>${project.artifactId}</name>
+  <description>"KIT exemplo de SRV em arquitetura Hexagonal utilizando Java com Spring Boot"</description>
+  <organization>
+    <name>Banco Bradesco SA</name>
+  </organization>
+  <licenses>
+    <license>
+      <name>Banco Bradesco SA</name>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Chapter ENG.SW JAVA</name>
+      <organization>Banco Bradesco SA</organization>
+      <organizationUrl>https://banco.bradesco</organizationUrl>
+    </developer>
+  </developers>
+
+  <scm>
+    <url>https://github.com/Bradesco-Core/${project.artifactId}</url>
+  </scm>
+
+  <properties>
+    <java.version>25</java.version>
+    <cnsg-lib-persiste-mongo.version>0.0.11</cnsg-lib-persiste-mongo.version>
+    <azure-messaging-servicebus.version>7.17.19</azure-messaging-servicebus.version>
+    <azure-core.version>1.58.1</azure-core.version>
+    <lombok.version>1.18.46</lombok.version>
+    <bradesco-plugin-arch.version>2.3.4</bradesco-plugin-arch.version>
+    <arch.validation.mode>WARNING</arch.validation.mode>
+
+    <!-- Remediação de vulnerabilidades (scan Mend de 25/11/2026)
+         Sobrescreve as versões gerenciadas pelo BOM do Spring Boot herdado via parent corporativo.
+         CVE-2026-59374/59389/59391/59392/59394/59398/59418/59419/59429/59430/59431 (Spring Framework) -->
+    <spring-framework.version>7.0.11</spring-framework.version>
+    <tomcat.version>11.0.30</tomcat.version>
+    <!-- CVE-2026-147403/147430/147406/147423 (Netty) -->
+    <netty.version>4.2.22.Final</netty.version>
+    <!-- CVE-2026-142546/142547/142548/150521 (Jackson 2.x/3.x) -->
+    <jackson2.version>2.21.10</jackson2.version>
+    <jackson3.version>3.1.10</jackson3.version>
+    <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+    <sonar.coverage.exclusions>
+      **/application/model/**,
+      **/application/exception/**,
+      **/application/port/**,
+      **/config/**,
+      **/*Configuration.java,
+      **/*Lifecycle.java,
+      **/dto/**,
+      **/handler/**,
+      **/adapter/in/api/**,
+      **/adapter/in/consumer/**,
+      **/adapter/out/producer/**,
+      **/adapter/out/logging/**,
+      **/Application.java,
+      **/*Feign.java,
+      **/util/ConverterUtils.java
+    </sonar.coverage.exclusions>
+  </properties>
+
+  <!-- Remediação de vulnerabilidades (scan Mend de 25/11/2026)
+       Sobrescreve pontualmente artefatos gerenciados pelo BOM do Spring Boot herdado via parent
+       corporativo (bradesco-java-parent -> spring-boot-dependencies 4.1.2), pois estes módulos não
+       possuem uma propriedade de versão dedicada que permita o override via <properties>. -->
+  <dependencyManagement>
+    <dependencies>
+      <!-- CVE-2026-59372 (2.7) CVE-2026-59378 (8.2) CVE-2026-59409 (5.5) CVE-2026-59413 (5.3) -->
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-actuator</artifactId>
+        <version>4.1.3</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-actuator-autoconfigure</artifactId>
+        <version>4.1.3</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-autoconfigure</artifactId>
+        <version>4.1.3</version>
+      </dependency>
+      <!-- CVE-2026-59373 (5.0) - Jedis SSL auto-configuration não habilitava hostname verification -->
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-data-redis</artifactId>
+        <version>4.1.3</version>
+      </dependency>
+
+      <!-- CVE-2026-129931 (4.7) CVE-2026-129932 (7.4) CVE-2026-129933 (3.7) CVE-2026-18710 (6.5)
+           CVE-2026-88033 (8.3) CVE-2026-118581 (6.5) - driver trazido transitivamente pela
+           cnsg-lib-persiste-mongo, que ainda referencia a linha 5.8.x do driver -->
+      <dependency>
+        <groupId>org.mongodb</groupId>
+        <artifactId>mongodb-driver-core</artifactId>
+        <version>5.15.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.mongodb</groupId>
+        <artifactId>mongodb-driver-sync</artifactId>
+        <version>5.15.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.mongodb</groupId>
+        <artifactId>bson</artifactId>
+        <version>5.15.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.mongodb</groupId>
+        <artifactId>bson-record-codec</artifactId>
+        <version>5.15.0</version>
+      </dependency>
+
+      <!-- CVE-2026-118259 (5.3) - alinhado ao BOM oficial para manter consistência entre todos os
+           artefatos io.opentelemetry:* usados pelo micrometer-tracing-bridge-otel -->
+      <dependency>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-bom</artifactId>
+        <version>1.67.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+
+      <!-- CVE-2026-142546/142547/142548/150521 -->
+      <dependency>
+        <groupId>tools.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${jackson3.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>tools.jackson.core</groupId>
+        <artifactId>jackson-core</artifactId>
+        <version>${jackson3.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${jackson2.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-core</artifactId>
+        <version>${jackson2.version}</version>
+      </dependency>
+
+      <!-- Alinha o stack OkHttp/Okio em uma única linha (5.x), evitando conflito de classpath entre
+           okhttp 4.x (feign-okhttp) e okhttp-jvm 5.x (OpenTelemetry sender), que gera
+           NoSuchMethodError em runtime. -->
+      <dependency>
+        <groupId>com.squareup.okhttp3</groupId>
+        <artifactId>okhttp-jvm</artifactId>
+        <version>5.5.0</version>
+      </dependency>
+      <dependency>
+        <groupId>com.squareup.okio</groupId>
+        <artifactId>okio-jvm</artifactId>
+        <version>3.18.1</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.jspecify</groupId>
+      <artifactId>jspecify</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>br.com.bradesco.escea.logcloud</groupId>
+      <artifactId>enge-lib-logcloud-spring-starter</artifactId>
+    </dependency>
+
+    <!-- Validation and JSON -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-validation</artifactId>
+    </dependency>
+
+    <!-- HTTP server -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springdoc</groupId>
+      <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+    </dependency>
+
+    <!-- Actuator and Telemetry -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-tracing-bridge-otel</artifactId>
+    </dependency>
+
+    <!-- OpenFeign for http client -->
+    <dependency>
+      <groupId>org.springframework.cloud</groupId>
+      <artifactId>spring-cloud-starter-openfeign</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.github.openfeign</groupId>
+      <artifactId>feign-micrometer</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.github.openfeign</groupId>
+      <artifactId>feign-okhttp</artifactId>
+      <exclusions>
+        <exclusion>
+          <groupId>com.squareup.okhttp3</groupId>
+          <artifactId>okhttp</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>com.squareup.okhttp3</groupId>
+      <artifactId>okhttp-jvm</artifactId>
+    </dependency>
+
+    <!-- Redis for cache -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-cache</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-redis</artifactId>
+      <exclusions>
+        <exclusion>
+          <!-- ACS com apontamento - Falso-Positivo!
+              Já utilizamos a versão das bibliotecas de redis corrigidas,
+              mas este módulo tem uma versão 0.1.1-beta2 fora do padrão,
+              e acaba caindo erroneamente no regex do ACS.
+
+              https://github.com/redis/jvm-redis-authx-entraid
+              https://github.com/redis/lettuce/blob/7.5.2.RELEASE/pom.xml#L185
+              https://github.com/redis/jedis/blob/v7.4.1/pom.xml#L108
+
+            CVE-2022-24735 (7.8) CVE-2025-46817 (8.8) CVE-2025-46818 (7.3) CVE-2025-46819 (7.1)
+            CVE-2025-49844 (9.9) CVE-2026-23631 (8.1) CVE-2026-25243 (8.8)
+
+            Revisão em 24/08/2026
+          -->
+          <groupId>redis.clients.authentication</groupId>
+          <artifactId>redis-authx-core</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-pool2</artifactId>
+    </dependency>
+
+    <!-- MapStruct -->
+    <dependency>
+      <groupId>org.mapstruct</groupId>
+      <artifactId>mapstruct</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.mapstruct</groupId>
+      <artifactId>mapstruct-processor</artifactId>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- Dependências de teste unitário -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-validation-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-cache-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-redis-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>br.com.bradesco.devsecops.lib</groupId>
+      <artifactId>cnsg-lib-log-estruturado</artifactId>
+      <version>1.3.0</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <version>${lombok.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- Service Bus -->
+    <dependency>
+      <groupId>com.azure</groupId>
+      <artifactId>azure-messaging-servicebus</artifactId>
+      <version>${azure-messaging-servicebus.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>com.azure</groupId>
+      <artifactId>azure-core</artifactId>
+      <version>${azure-core.version}</version>
+    </dependency>
+
+    <!-- MongoDB -->
+    <dependency>
+      <groupId>br.com.bradesco.devsecops.lib</groupId>
+      <artifactId>cnsg-lib-persiste-mongo</artifactId>
+      <version>${cnsg-lib-persiste-mongo.version}</version>
+    </dependency>
+
+  </dependencies>
+
+  <build>
+    <finalName>${project.artifactId}</finalName>
+
+    <pluginManagement>
+      <plugins>
+        <!-- ===========================================================================================================
+          Plugin corporativo para validação de arquitetura do projeto
+            Enterprise Agility & Engineering CoE | CoE Backend
+            Time: https://confluence.bradesco.com.br:8443/pages/viewpage.action?pageId=3175319580
+            Documentação: https://confluence.bradesco.com.br:8443/pages/viewpage.action?pageId=3164504866
+        ============================================================================================================ -->
+        <plugin>
+          <groupId>br.com.bradesco.escore.sdk.arch</groupId>
+          <artifactId>ensw-lib-maven-plugin-archunit</artifactId>
+          <version>${bradesco-plugin-arch.version}</version>
+          <configuration>
+            <ruleGroup>SPRINGBOOT_SRV_HEX_V2</ruleGroup>
+            <validationMode>${arch.validation.mode}</validationMode> <!-- REQUIRED | WARNING | DISABLED -->
+            <showValidatedClasses>false</showValidatedClasses>
+            <showViolationsOnWarning>true</showViolationsOnWarning>
+          </configuration>
+          <executions>
+            <execution>
+              <goals>
+                <goal>check</goal>
+              </goals>
+            </execution>
+          </executions>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+    <plugins>
+      <plugin>
+        <groupId>br.com.bradesco.escore.sdk.arch</groupId>
+        <artifactId>ensw-lib-maven-plugin-archunit</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.cyclonedx</groupId>
+        <artifactId>cyclonedx-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+
+  <!--<repositories> define de onde o Maven baixa as dependências (JARs do projeto).
+    <pluginRepositories> define de onde o Maven baixa os plugins utilizados no build.
+
+    A esteira de CI/CD monta o .m2/settings.xml com um mirror apontando para a VSKEY do projeto.
+    A VSKEY configurada nas tags repositories e pluginRepositories deve ser a mesma utilizada pela esteira,
+    caso contrário as dependências e plugins podem não ser encontrados ou versões incorretas podem ser baixadas,
+    causando falhas no build.
+  -->
+  <!--  <repositories>-->
+  <!--    <repository>-->
+  <!--      <id>bradesco-registry</id>-->
+  <!--      <url>https://artefatos.bradesco.com.br/artifactory/[SUA-VSKEY-AQUI]-maven-central/</url>-->
+  <!--      <releases>-->
+  <!--        <enabled>true</enabled>-->
+  <!--      </releases>-->
+  <!--      <snapshots>-->
+  <!--        <enabled>false</enabled>-->
+  <!--      </snapshots>-->
+  <!--    </repository>-->
+  <!--  </repositories>-->
+  <!--  <pluginRepositories>-->
+  <!--    <pluginRepository>-->
+  <!--      <id>bradesco-registry</id>-->
+  <!--      <url>https://artefatos.bradesco.com.br/artifactory/[SUA-VSKEY-AQUI]-maven-central/</url>-->
+  <!--      <releases>-->
+  <!--        <enabled>true</enabled>-->
+  <!--      </releases>-->
+  <!--      <snapshots>-->
+  <!--        <enabled>false</enabled>-->
+  <!--      </snapshots>-->
+  <!--    </pluginRepository>-->
+  <!--  </pluginRepositories>-->
+
+</project>
